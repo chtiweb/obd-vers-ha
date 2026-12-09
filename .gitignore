@@ -1,0 +1,7 @@
+# Ne jamais publier la clé de signature ni son mot de passe
+*.p12
+*.jks
+*.keystore
+*password*
+# Les APK vont dans les Releases, pas dans le code
+*.apk
