@@ -29,7 +29,7 @@ Appli Android qui lit votre voiture par un boîtier OBD2 Bluetooth (BLE) et envo
 2. Suivez le **[tutoriel pas à pas](docs/TUTO.md)** : jeton HA, installation, réglages, vérification dans HA.
 
 ## Capteurs créés dans Home Assistant
-Voir la [liste complète](docs/TUTO.md#5-les-capteurs-dans-home-assistant).
+Voir la [liste complète](docs/TUTO.md#5-les-capteurs-dans-home-assistant) et des [exemples de cartes et d'automatisations](docs/EXEMPLES.md) prêts à copier.
 
 ## Compiler soi-même
 Pas besoin d'Android Studio : un script télécharge les outils et compile l'APK. Voir [docs/COMPILER.md](docs/COMPILER.md).

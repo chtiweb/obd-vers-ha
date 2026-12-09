@@ -47,6 +47,8 @@ Ouvrez **Outils de développement > États** et cherchez `obd_`. Les capteurs ap
 
 **Pour les deux** : `statut`, `derniere_lecture`, `conducteur`, `tension_12v_adaptateur`.
 
+Des cartes et automatisations prêtes à copier sont dans [EXEMPLES.md](EXEMPLES.md).
+
 Une valeur que la voiture ne donne pas n'est simplement pas créée. Quand la voiture ne répond plus, l'appli espace les lectures (une toutes les 5 minutes) pour ménager la batterie 12 V.
 
 ## 6. Garder la dernière valeur après un redémarrage de HA
