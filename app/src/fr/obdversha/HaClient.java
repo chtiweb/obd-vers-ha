@@ -13,6 +13,15 @@ public final class HaClient {
     private final String base;
     private final String token;
 
+    /** Vrai quand HA a refusé le jeton (401/403) à la dernière requête. */
+    public static volatile boolean refused;
+
+    private static int note(int code) {
+        if (code == 401 || code == 403) refused = true;
+        else if (code >= 200 && code < 300) refused = false;
+        return code;
+    }
+
     public HaClient(String base, String token) {
         String b = base == null ? "" : base.trim();
         while (b.endsWith("/")) b = b.substring(0, b.length() - 1);
@@ -47,7 +56,7 @@ public final class HaClient {
             OutputStream os = c.getOutputStream();
             os.write(data);
             os.close();
-            int code = c.getResponseCode();
+            int code = note(c.getResponseCode());
             InputStream is = code < 400 ? c.getInputStream() : c.getErrorStream();
             if (is != null) {
                 byte[] buf = new byte[512];
@@ -71,7 +80,7 @@ public final class HaClient {
             c.setConnectTimeout(8000);
             c.setReadTimeout(8000);
             c.setRequestProperty("Authorization", "Bearer " + token);
-            if (c.getResponseCode() != 200) return null;
+            if (note(c.getResponseCode()) != 200) return null;
             InputStream is = c.getInputStream();
             java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
             byte[] buf = new byte[2048];
@@ -101,7 +110,7 @@ public final class HaClient {
             OutputStream os = c.getOutputStream();
             os.write(body);
             os.close();
-            int code = c.getResponseCode();
+            int code = note(c.getResponseCode());
             InputStream is = code < 400 ? c.getInputStream() : c.getErrorStream();
             if (is != null) { byte[] buf = new byte[512]; while (is.read(buf) > 0) { } is.close(); }
             return code;

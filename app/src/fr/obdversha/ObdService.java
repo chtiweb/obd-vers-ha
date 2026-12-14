@@ -148,6 +148,7 @@ public final class ObdService extends Service {
                     if (sb.length() > 0) sb.append(" · ");
                     sb.append(l.label).append(" : ").append(l.status);
                 }
+                if (HaClient.refused) sb.insert(0, "⚠ Jeton refusé par Home Assistant : données non envoyées · ");
                 ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIF_ID, buildNotif(sb.toString()));
                 handler.postDelayed(this, 5000);
             }

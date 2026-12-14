@@ -4,7 +4,7 @@
 # dx.jar (Maven com.jakewharton.android.repackaged:dalvik-dx 16.0.1), apksig.jar (Maven apksig 2.3.0)
 set -e
 T=${TOOLS:-/tmp/tools}; P=$(cd "$(dirname "$0")" && pwd); O=/tmp/obdbuild/out
-VC=21; VN=3.0
+VC=22; VN=3.1
 rm -rf $O && mkdir -p $O/classes $O/dex $O/gen $O/signer
 $T/aapt2_64 compile --dir $P/res -o $O/res.zip
 $T/aapt2_64 link -o $O/base.apk -I $T/android.jar --manifest $P/AndroidManifest.xml --java $O/gen \

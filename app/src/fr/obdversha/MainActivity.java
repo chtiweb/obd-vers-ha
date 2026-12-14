@@ -55,7 +55,7 @@ public final class MainActivity extends Activity {
     private static final int TEXT2 = 0xFF9AA6B3;
 
     private EditText url, token, leaf, panda, interval, leafAh, driver, leafRange;
-    private TextView logView, headerState;
+    private TextView logView, headerState, tokenAlert;
     private Button toggle;
     private LinearLayout settingsPanel, logPanel, carsBox, checksBox, dots;
     private LinearLayout[] pages;
@@ -243,6 +243,20 @@ public final class MainActivity extends Activity {
                 return false;
             }
         });
+        tokenAlert = new TextView(this);
+        tokenAlert.setText("Jeton refusé par Home Assistant : les données ne sont pas envoyées. Touchez ici, collez un nouveau jeton (HA › Profil › Sécurité) puis Enregistrer.");
+        tokenAlert.setTextColor(Color.WHITE);
+        tokenAlert.setTextSize(14);
+        tokenAlert.setTypeface(Typeface.DEFAULT_BOLD);
+        tokenAlert.setPadding(dp(14), dp(12), dp(14), dp(12));
+        tokenAlert.setCompoundDrawablePadding(dp(10));
+        tokenAlert.setCompoundDrawables(icon(R.drawable.ic_key, Color.WHITE, 22), null, null, null);
+        tokenAlert.setBackground(round(0xFFC62828, 14));
+        tokenAlert.setVisibility(View.GONE);
+        tokenAlert.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { settingsPanel.setVisibility(View.VISIBLE); }
+        });
+        root.addView(tokenAlert, full(6));
         root.addView(pager, full(4));
         dots = new LinearLayout(this);
         dots.setGravity(Gravity.CENTER);
@@ -936,6 +950,7 @@ public final class MainActivity extends Activity {
         android.text.SpannableString hs = new android.text.SpannableString("●  " + (on ? "LECTURE ACTIVE" : "LECTURE ARRÊTÉE"));
         hs.setSpan(new android.text.style.ForegroundColorSpan(on ? GREEN : GREY), 0, 1, 0);
         headerState.setText(hs);
+        tokenAlert.setVisibility(HaClient.refused ? View.VISIBLE : View.GONE);
 
         Settings s = Settings.load(this);
         addCar(pages[0], "Nissan Leaf", "leaf", s.leafMac, link("leaf"), true);
@@ -949,7 +964,7 @@ public final class MainActivity extends Activity {
         addCheck(batteryOk(), R.drawable.ic_battery, "Arrière-plan sans restriction", "Toucher pour autoriser",
                 new View.OnClickListener() { @Override public void onClick(View v) { askBatteryExemption(); } });
         View.OnClickListener openSet = new View.OnClickListener() { @Override public void onClick(View v) { settingsPanel.setVisibility(View.VISIBLE); } };
-        addCheck(!s.token.isEmpty(), R.drawable.ic_key, "Jeton Home Assistant", "Toucher pour le saisir", openSet);
+        addCheck(!s.token.isEmpty() && !HaClient.refused, R.drawable.ic_key, HaClient.refused ? "Jeton refusé par Home Assistant" : "Jeton Home Assistant", "Toucher pour en coller un nouveau", openSet);
         addCheck(!s.driver.isEmpty(), R.drawable.ic_person, s.driver.isEmpty() ? "Votre prénom (conducteur)" : "Conducteur : " + s.driver,
                 "Toucher pour le saisir", openSet);
 

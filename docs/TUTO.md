@@ -76,6 +76,7 @@ Quelques tuiles de l'appli lisent des capteurs que vous pouvez créer vous-même
 
 ## En cas de souci
 - **« Connexion à HA » en erreur** : vérifiez l'adresse (avec `http://` ou `https://`) et le jeton. Depuis l'extérieur, l'adresse locale ne marche pas.
+- **Bandeau rouge « Jeton refusé par Home Assistant »** (depuis la version 3.1) : HA n'accepte plus le jeton, par exemple parce qu'il a été supprimé. Créez-en un nouveau (étape 1), touchez le bandeau, collez-le et appuyez sur **Enregistrer**.
 - **La voiture reste grise** : vérifiez l'adresse Bluetooth, et qu'aucun autre appareil (autre téléphone, ESP32, appli OBD) n'est déjà connecté au boîtier.
 - **L'appli s'arrête toute seule** : réglez la batterie sur « Sans restriction ».
 - Le **Journal** de l'appli montre ce qui se passe. Joignez-en une capture si vous ouvrez un ticket (« Issue ») sur GitHub, en masquant votre adresse HA.
