@@ -31,10 +31,13 @@ public final class HaClient {
             c.setReadTimeout(2000);
             if (c.getResponseCode() != 200) return false;
             InputStream is = c.getInputStream();
-            byte[] buf = new byte[400];
-            int n = is.read(buf);
+            // "Home Assistant" sits ~1.3 KB into manifest.json: read it all (capped 8 KB)
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[1024];
+            int n;
+            while (out.size() < 8192 && (n = is.read(buf)) > 0) out.write(buf, 0, n);
             is.close();
-            return n > 0 && new String(buf, 0, n, StandardCharsets.UTF_8).contains("Home Assistant");
+            return out.toString("UTF-8").contains("Home Assistant");
         } catch (Exception e) {
             return false;
         } finally {
