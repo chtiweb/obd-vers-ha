@@ -30,6 +30,7 @@ L'appli a besoin de l'adresse Bluetooth (dite « MAC ») du boîtier, de la form
    - **Jeton d'accès** : collez le jeton de l'étape 1.
    - **Adresse Bluetooth** du boîtier de votre voiture (Leaf ou Grande Panda). Laissez l'autre vide.
    - Leaf : **capacité de la batterie** en kWh (40 ou 62) ou en Ah. Elle sert au calcul de l'état de santé.
+   - **Adresse locale de HA** (facultatif, conseillé) : l'adresse de HA sur votre réseau, par exemple `http://192.168.1.50:8123`. Quand le téléphone la joint depuis 3 minutes (vous êtes rentré), l'appli se met en veille et n'interroge plus la voiture : sans cela, des lectures permanentes au garage empêchent la voiture de dormir et peuvent **vider sa batterie 12 V**. Laissez vide pour ne jamais mettre en veille.
 3. Appuyez sur **Enregistrer**, puis sur **Tester HA**. Le message « Connexion à HA OK » doit s'afficher.
 4. Dans **Fonctionnement permanent**, chaque ligne doit être verte. Touchez une ligne orange pour la corriger (batterie « Sans restriction », etc.).
 5. Appuyez sur **Démarrer la lecture**. Une notification permanente affiche l'état de chaque voiture.

@@ -22,6 +22,26 @@ public final class HaClient {
         return code;
     }
 
+    /** Vrai si la page de HA répond à l'adresse locale (donc téléphone sur le réseau de la maison). */
+    public static boolean isHome(String localUrl) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(localUrl.replaceAll("/+$", "") + "/manifest.json").openConnection();
+            c.setConnectTimeout(2000);
+            c.setReadTimeout(2000);
+            if (c.getResponseCode() != 200) return false;
+            InputStream is = c.getInputStream();
+            byte[] buf = new byte[400];
+            int n = is.read(buf);
+            is.close();
+            return n > 0 && new String(buf, 0, n, StandardCharsets.UTF_8).contains("Home Assistant");
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     public HaClient(String base, String token) {
         String b = base == null ? "" : base.trim();
         while (b.endsWith("/")) b = b.substring(0, b.length() - 1);

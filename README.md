@@ -9,7 +9,9 @@ Appli Android qui lit votre voiture par un boîtier OBD2 Bluetooth (BLE) et envo
 - Fonctionne en arrière-plan avec une notification permanente, repart seule après un redémarrage du téléphone.
 - Envoie chaque valeur dans HA sous la forme `sensor.obd_leaf_...` ou `sensor.obd_panda_...` (API REST de HA, avec un jeton longue durée).
 - Plusieurs téléphones possibles (par exemple un par conducteur) : l'appli indique qui conduisait.
-- Écran sombre, une page par voiture, que l'on fait glisser.
+- Écran sombre, une page par voiture, que l'on fait glisser. La version de l'appli et son état (voiture = lecture, lune = veille, carré = arrêtée) s'affichent en haut.
+- **Veille à la maison** (facultatif) : quand le téléphone joint l'adresse locale de HA depuis 3 minutes, l'appli lâche le boîtier OBD pour laisser dormir la voiture et ne pas vider sa batterie 12 V. Elle fait une seule mesure de la batterie 12 V au repos 30 minutes après l'arrivée (`sensor.obd_<voiture>_tension_12v_repos`).
+- Bandeau rouge si Home Assistant refuse le jeton.
 
 ## Voitures prises en charge
 | Voiture | Valeurs lues |

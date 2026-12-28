@@ -31,6 +31,12 @@ public final class ObdService extends Service {
     /** Voitures suivies, lues par l'écran principal. */
     public static volatile List<CarLink> current = new ArrayList<CarLink>();
     public static volatile long startedAt;
+    /** Vrai quand le téléphone est sur le wifi de la maison depuis 3 min : plus aucune requête OBD. */
+    public static volatile boolean homeSleep;
+    /** Début de la veille maison (ms). */
+    public static volatile long homeSleepSince;
+    private volatile long homeSince;
+    private Thread homeThread;
     private static final String CHANNEL = "obd2ha";
     private static final int NOTIF_ID = 1;
 
@@ -91,7 +97,7 @@ public final class ObdService extends Service {
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_notif)
+                .setSmallIcon(homeSleep ? R.drawable.ic_sleep : R.drawable.ic_notif)
                 .setColor(0xFF1E88E5)
                 .setContentTitle("OBD vers HA")
                 .setContentText(text)
@@ -127,6 +133,25 @@ public final class ObdService extends Service {
         current = new ArrayList<CarLink>(links);
         startedAt = System.currentTimeMillis();
         Watchdog.schedule(this);
+        final String homeUrl = s.homeUrl == null ? "" : s.homeUrl.trim();
+        if (homeUrl.length() > 0) {
+            homeThread = new Thread(new Runnable() {
+                @Override public void run() {
+                    while (running) {
+                        boolean home = HaClient.isHome(homeUrl);
+                        long now = System.currentTimeMillis();
+                        if (!home) homeSince = 0;
+                        else if (homeSince == 0) homeSince = now;
+                        boolean sleep = home && now - homeSince >= 3 * 60 * 1000L;
+                        if (sleep != homeSleep) AppLog.i("Maison", sleep ? "Wifi de la maison depuis 3 min : mise en veille OBD" : "Hors de la maison : reprise des lectures");
+                        if (sleep && !homeSleep) homeSleepSince = now;
+                        homeSleep = sleep;
+                        try { Thread.sleep(30000); } catch (InterruptedException e) { return; }
+                    }
+                }
+            }, "maison");
+            homeThread.start();
+        }
 
         BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter ad = bm.getAdapter();
@@ -148,6 +173,7 @@ public final class ObdService extends Service {
                     if (sb.length() > 0) sb.append(" · ");
                     sb.append(l.label).append(" : ").append(l.status);
                 }
+                if (homeSleep) sb.insert(0, "En veille (maison) · ");
                 if (HaClient.refused) sb.insert(0, "⚠ Jeton refusé par Home Assistant : données non envoyées · ");
                 ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIF_ID, buildNotif(sb.toString()));
                 handler.postDelayed(this, 5000);
@@ -195,6 +221,8 @@ public final class ObdService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        homeSleep = false;
+        if (homeThread != null) homeThread.interrupt();
         current = new ArrayList<CarLink>();
         // arrêté par le téléphone et non par l'utilisateur : relance
         if (Settings.load(this).enabled) Watchdog.restartSoon(this);

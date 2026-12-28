@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
     private static final int TEXT = 0xFFE8EDF3;
     private static final int TEXT2 = 0xFF9AA6B3;
 
-    private EditText url, token, leaf, panda, interval, leafAh, driver, leafRange;
+    private EditText homeUrl, url, token, leaf, panda, interval, leafAh, driver, leafRange;
     private TextView logView, headerState, tokenAlert;
     private Button toggle;
     private LinearLayout settingsPanel, logPanel, carsBox, checksBox, dots;
@@ -344,6 +344,8 @@ public final class MainActivity extends Activity {
         leafAh = field(settingsPanel, "Batterie Leaf : capacité en Ah (105.6) ou en kWh (40 ou 62)", String.valueOf(s.leafNominalAh),
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         panda = field(settingsPanel, "Adresse Bluetooth du boîtier de la Grande Panda (vide = ignorée)", s.pandaMac, InputType.TYPE_CLASS_TEXT);
+        homeUrl = field(settingsPanel, "Adresse locale de HA, ex. http://192.168.1.10:8123 : sur ce réseau, veille OBD après 3 min (vide = jamais)", s.homeUrl,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         interval = field(settingsPanel, "Intervalle de lecture (secondes)", String.valueOf(s.intervalSec), InputType.TYPE_CLASS_NUMBER);
         // Réglage du calcul d'autonomie de la Leaf à partir de la valeur du tableau de bord
         leafRange = field(settingsPanel, "Autonomie affichée par la Leaf en ce moment (km) : règle le calcul de la carte", "",
@@ -761,6 +763,7 @@ public final class MainActivity extends Activity {
         Settings s = Settings.load(this);
         s.haUrl = url.getText().toString().trim();
         s.driver = driver.getText().toString().trim();
+        s.homeUrl = homeUrl.getText().toString().trim();
         s.token = token.getText().toString().trim();
         s.leafMac = Settings.normMac(leaf.getText().toString());
         s.pandaMac = Settings.normMac(panda.getText().toString());
@@ -941,14 +944,23 @@ public final class MainActivity extends Activity {
         }
     };
 
+    private String appVersion() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
+    }
+
     private void refresh() {
         boolean on = ObdService.running;
         toggle.setText(on ? "Arrêter la lecture" : "Démarrer la lecture");
         toggle.setTextColor(on ? 0xFF2A0A0A : 0xFF06231F);
         toggle.setCompoundDrawables(icon(on ? R.drawable.ic_stop : R.drawable.ic_play, on ? 0xFF2A0A0A : 0xFF06231F, 24), null, null, null);
         setButtonColor(toggle, on ? RED : ACCENT);
-        android.text.SpannableString hs = new android.text.SpannableString("●  " + (on ? "LECTURE ACTIVE" : "LECTURE ARRÊTÉE"));
-        hs.setSpan(new android.text.style.ForegroundColorSpan(on ? GREEN : GREY), 0, 1, 0);
+        // Icône d'état : voiture (lecture active), lune (veille maison), stop (arrêtée)
+        int stCol = !on ? GREY : ObdService.homeSleep ? SKY : GREEN;
+        headerState.setCompoundDrawablePadding(dp(6));
+        headerState.setCompoundDrawables(icon(!on ? R.drawable.ic_stop : ObdService.homeSleep ? R.drawable.ic_sleep : R.drawable.ic_car_connected, stCol, 16), null, null, null);
+        headerState.setGravity(Gravity.CENTER_VERTICAL);
+        android.text.SpannableString hs = new android.text.SpannableString((!on ? "LECTURE ARRÊTÉE" : ObdService.homeSleep ? "EN VEILLE (MAISON)" : "LECTURE ACTIVE") + "   ·   v" + appVersion());
+        hs.setSpan(new android.text.style.ForegroundColorSpan(stCol), 0, hs.toString().indexOf("   ·"), 0);
         headerState.setText(hs);
         tokenAlert.setVisibility(HaClient.refused ? View.VISIBLE : View.GONE);
 

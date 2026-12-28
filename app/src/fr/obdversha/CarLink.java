@@ -97,15 +97,28 @@ public abstract class CarLink implements Runnable {
         setStatus("hors de portée");
         while (running) {
             try {
+                if (ObdService.homeSleep) {
+                    if (owner) setStatus("en veille (maison)");
+                    // Une seule mesure de la batterie 12 V au repos, 30 min après l'arrivée, puis plus rien
+                    if (!restDone && System.currentTimeMillis() - ObdService.homeSleepSince > 27 * 60 * 1000L
+                            && seenDevice != null && System.currentTimeMillis() - seenAt < 20000) {
+                        restDone = true;
+                        readRestVoltage(seenDevice);
+                    }
+                    Thread.sleep(10000);
+                    continue;
+                }
+                restDone = false;
                 BluetoothDevice dev;
                 synchronized (seenLock) {
                     // attendre une annonce récente (< 20 s)
-                    while (running && (seenDevice == null || System.currentTimeMillis() - seenAt > 20000)) {
+                    while (running && !ObdService.homeSleep && (seenDevice == null || System.currentTimeMillis() - seenAt > 20000)) {
                         seenLock.wait(5000);
                     }
                     dev = seenDevice;
                 }
                 if (!running) break;
+                if (ObdService.homeSleep) continue;
                 setStatus("connexion");
                 elm = new BleElm(ctx, label);
                 if (!elm.open(dev, 20000)) {
@@ -124,6 +137,7 @@ public abstract class CarLink implements Runnable {
                 int failures = 0;
                 int silent = 0;
                 while (running && elm.isConnected()) {
+                    if (ObdService.homeSleep) break; // on lâche l'adaptateur pour qu'il se mette en veille
                     long t0 = System.currentTimeMillis();
                     Double v = obd.batteryVoltage();
                     if (v != null) post("tension_12v_adaptateur", round(v, 1), "tension 12 V (adaptateur)", "V", "voltage", null);
@@ -148,7 +162,7 @@ public abstract class CarLink implements Runnable {
                     if (wait > 0) Thread.sleep(wait);
                 }
                 elm.close();
-                setStatus("hors de portée");
+                setStatus(ObdService.homeSleep ? "en veille (maison)" : "hors de portée");
             } catch (InterruptedException ie) {
                 break;
             } catch (Exception e) {
@@ -158,6 +172,26 @@ public abstract class CarLink implements Runnable {
             }
         }
         if (elm != null) elm.close();
+    }
+
+    private boolean restDone;
+
+    /** Tension 12 V lue par l'adaptateur, voiture éteinte (seule mesure fiable de l'état de la batterie). */
+    private void readRestVoltage(BluetoothDevice dev) throws InterruptedException {
+        BleElm e = new BleElm(ctx, label);
+        elm = e;
+        try {
+            if (!e.open(dev, 20000)) { AppLog.i(label, "Mesure 12 V au repos : adaptateur injoignable"); return; }
+            Obd obd = new Obd(e, label);
+            if (!obd.init()) return;
+            Double v = obd.batteryVoltage();
+            if (v != null && v > 8 && v < 16) {
+                AppLog.i(label, "Batterie 12 V au repos : " + v + " V");
+                post("tension_12v_repos", round(v, 2), "batterie 12 V au repos", "V", "voltage", "mdi:car-battery");
+            }
+        } finally {
+            e.close();
+        }
     }
 
     /** Interroge la voiture et envoie les valeurs. Renvoie true si la voiture a répondu. */

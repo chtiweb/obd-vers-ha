@@ -14,6 +14,8 @@ public final class Settings {
     public boolean enabled;
     public boolean autoBoot;
     public String driver;
+    /** Adresse locale de HA : si elle répond, le téléphone est à la maison (vide = jamais de veille). */
+    public String homeUrl;
 
     public static Settings load(Context c) {
         SharedPreferences p = c.getSharedPreferences("obd2ha", Context.MODE_PRIVATE);
@@ -27,6 +29,7 @@ public final class Settings {
         s.enabled = p.getBoolean("enabled", false);
         s.autoBoot = p.getBoolean("autoBoot", true);
         s.driver = p.getString("driver", "");
+        s.homeUrl = p.getString("homeUrl", "");
         return s;
     }
 
@@ -41,6 +44,7 @@ public final class Settings {
                 .putBoolean("enabled", enabled)
                 .putBoolean("autoBoot", autoBoot)
                 .putString("driver", driver == null ? "" : driver.trim())
+                .putString("homeUrl", homeUrl == null ? "" : homeUrl.trim())
                 .apply();
     }
 
